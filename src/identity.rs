@@ -24,7 +24,9 @@ pub fn normalize_profile_label(input: &str) -> Result<String, LabelError> {
         return Err(LabelError("profile label must be 64 characters or fewer"));
     }
     if value.chars().any(char::is_control) {
-        return Err(LabelError("profile label cannot contain control characters"));
+        return Err(LabelError(
+            "profile label cannot contain control characters",
+        ));
     }
 
     Ok(value.to_owned())
