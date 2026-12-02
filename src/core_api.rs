@@ -263,7 +263,10 @@ mod tests {
         let value: Value = serde_json::from_str(&descriptor()).unwrap();
         assert_eq!(value["api_version"], 9);
         assert_eq!(value["schema_version"], 1);
-        assert_eq!(value["capabilities"]["mask"], 2047);
+        assert_eq!(
+            value["capabilities"]["mask"].as_u64(),
+            Some(u64::from(crate::CORE_CAPABILITIES))
+        );
         assert_eq!(value["modules"].as_array().unwrap().len(), 6);
     }
 

@@ -1,25 +1,31 @@
 //! Rust-owned profile document operations; Kotlin performs private-file I/O.
 use serde::{Deserialize, Serialize};
 
+const MAX_PROFILES: usize = 200;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Profile {
-    pub id: String,
-    pub label: String,
-    pub created_at: i64,
-    pub updated_at: i64,
+    id: String,
+    label: String,
+    created_at: i64,
+    updated_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct ProfileStore {
-    pub profiles: Vec<Profile>,
+    profiles: Vec<Profile>,
 }
 
 fn parse(input: &str) -> Result<ProfileStore, String> {
     if input.trim().is_empty() {
-        Ok(ProfileStore::default())
-    } else {
-        serde_json::from_str(input).map_err(|_| "Invalid profile store JSON".to_string())
+        return Ok(ProfileStore::default());
     }
+    let store: ProfileStore =
+        serde_json::from_str(input).map_err(|_| "Invalid profile store JSON".to_string())?;
+    if store.profiles.len() > MAX_PROFILES {
+        return Err("profile_limit_exceeded".to_string());
+    }
+    Ok(store)
 }
 
 fn response(store: &ProfileStore, error: Option<&str>) -> String {
@@ -35,10 +41,13 @@ fn response(store: &ProfileStore, error: Option<&str>) -> String {
     serde_json::Value::Object(obj).to_string()
 }
 
+/// Applies list/create/update/delete to a profile-store JSON document.
+/// The result is always JSON: `{"ok": bool, "store": ..., "error": ...}`,
+/// except on a parse failure, which returns only `{"ok": false, "error": ...}`.
 pub fn operate(input: &str, op: &str, id: &str, label: &str, now: i64) -> String {
     let mut s = match parse(input) {
         Ok(v) => v,
-        Err(e) => return response(&ProfileStore::default(), Some(&e)),
+        Err(e) => return serde_json::json!({"ok": false, "error": e}).to_string(),
     };
     let err = match op {
         "list" => None,
@@ -48,6 +57,8 @@ pub fn operate(input: &str, op: &str, id: &str, label: &str, now: i64) -> String
                 Some("Invalid profile ID")
             } else if s.profiles.iter().any(|p| p.id == id) {
                 Some("Profile ID already exists")
+            } else if s.profiles.len() >= MAX_PROFILES {
+                Some("profile_limit_exceeded")
             } else if let Ok(name) = name {
                 s.profiles.push(Profile {
                     id: id.into(),

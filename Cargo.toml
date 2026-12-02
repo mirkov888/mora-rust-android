@@ -18,3 +18,15 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "allow"
+panic_in_result_fn = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+cast_possible_wrap = "warn"
+dbg_macro = "warn"
+todo = "warn"
