@@ -54,6 +54,8 @@ fn parse(input: &str) -> Result<RuntimeStore, &'static str> {
     Ok(store)
 }
 
+/// Applies list/start/stop/enable/disable to a runtime-store JSON document.
+/// The result is always JSON: `{"ok": bool, "runtime": ..., "error": ...}`.
 pub fn operate(input: &str, operation: &str, id: &str, timestamp: i64) -> String {
     let result = (|| -> Result<RuntimeStore, &'static str> {
         let mut store = parse(input)?;

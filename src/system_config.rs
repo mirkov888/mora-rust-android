@@ -4,17 +4,19 @@ use serde::{Deserialize, Serialize};
 const DEFAULT_CACHE_LIMIT_MB: u32 = 512;
 const MIN_CACHE_LIMIT_MB: u32 = 64;
 const MAX_CACHE_LIMIT_MB: u32 = 4096;
+const LOG_LEVELS: [&str; 4] = ["error", "warn", "info", "debug"];
+const NETWORK_MODES: [&str; 3] = ["auto", "wifi_only", "offline"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct SystemConfig {
-    pub schema_version: u32,
-    pub log_level: String,
-    pub network_mode: String,
-    pub background_sync: bool,
-    pub cache_limit_mb: u32,
-    pub telemetry_enabled: bool,
-    pub updated_at_ms: i64,
+    schema_version: u32,
+    log_level: String,
+    network_mode: String,
+    background_sync: bool,
+    cache_limit_mb: u32,
+    telemetry_enabled: bool,
+    updated_at_ms: i64,
 }
 
 impl Default for SystemConfig {
@@ -44,10 +46,10 @@ fn validate(config: &SystemConfig) -> Result<(), &'static str> {
     if config.schema_version != 1 {
         return Err("unsupported_schema_version");
     }
-    if !["error", "warn", "info", "debug"].contains(&config.log_level.as_str()) {
+    if !LOG_LEVELS.contains(&config.log_level.as_str()) {
         return Err("invalid_log_level");
     }
-    if !["auto", "wifi_only", "offline"].contains(&config.network_mode.as_str()) {
+    if !NETWORK_MODES.contains(&config.network_mode.as_str()) {
         return Err("invalid_network_mode");
     }
     if !(MIN_CACHE_LIMIT_MB..=MAX_CACHE_LIMIT_MB).contains(&config.cache_limit_mb) {
@@ -62,13 +64,13 @@ fn validate(config: &SystemConfig) -> Result<(), &'static str> {
 fn set_value(config: &mut SystemConfig, key: &str, value: &str) -> Result<(), &'static str> {
     match key {
         "log_level" => {
-            if !["error", "warn", "info", "debug"].contains(&value) {
+            if !LOG_LEVELS.contains(&value) {
                 return Err("invalid_log_level");
             }
             config.log_level = value.into();
         }
         "network_mode" => {
-            if !["auto", "wifi_only", "offline"].contains(&value) {
+            if !NETWORK_MODES.contains(&value) {
                 return Err("invalid_network_mode");
             }
             config.network_mode = value.into();

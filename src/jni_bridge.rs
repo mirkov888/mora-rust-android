@@ -7,9 +7,12 @@ use jni::JNIEnv;
 use std::ptr;
 
 fn read(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Option<String> {
+    if value.is_null() {
+        return None;
+    }
     env.get_string(value)
         .ok()
-        .map(|s| s.to_string_lossy().into_owned())
+        .and_then(|s| s.to_str().ok().map(str::to_owned))
 }
 
 #[no_mangle]
@@ -17,7 +20,7 @@ pub extern "system" fn Java_com_mora_rustandroid_NativeCore_nativeCoreApiVersion
     _: JNIEnv<'_>,
     _: JClass<'_>,
 ) -> jint {
-    crate::mora_core_api_version() as jint
+    i32::try_from(crate::mora_core_api_version()).unwrap_or(-1)
 }
 
 #[no_mangle]
@@ -25,7 +28,7 @@ pub extern "system" fn Java_com_mora_rustandroid_NativeCore_nativeCoreCapabiliti
     _: JNIEnv<'_>,
     _: JClass<'_>,
 ) -> jint {
-    crate::mora_core_capabilities() as jint
+    i32::try_from(crate::mora_core_capabilities()).unwrap_or(-1)
 }
 
 #[no_mangle]
@@ -47,7 +50,11 @@ pub extern "system" fn Java_com_mora_rustandroid_NativeCore_nativeCoreDispatch(
     let Some(request) = read(&mut e, &request) else {
         return ptr::null_mut();
     };
-    e.new_string(crate::core_api::dispatch(&request))
+    let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        crate::core_api::dispatch(&request)
+    }))
+    .unwrap_or_else(|_| "{\"ok\":false,\"error\":\"internal_panic\"}".to_string());
+    e.new_string(out)
         .map(|s| s.into_raw())
         .unwrap_or(ptr::null_mut())
 }
